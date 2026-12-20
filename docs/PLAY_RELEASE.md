@@ -13,7 +13,7 @@ Everything that can be automated is done: every push to `main` deploys the websi
 (always increasing, as Play requires) and shows in the app under Settings ("Version 1.0.N").
 
 Technical requirements already met: targets **Android 16 / API 36** (Play's minimum for new apps
-since 31 Aug 2026), edge-to-edge safe areas, portrait, 64-bit/16 KB-page safe (no native code),
+since 31 Aug 2026), edge-to-edge safe areas, portrait, no native libraries (`.so`) so the 64-bit and 16 KB page-size rules don't apply,
 vibration permission declared, privacy policy hosted.
 
 ## Steps only you can do
@@ -43,8 +43,8 @@ signing key, so if you lose the upload key you can ask Play support to reset it.
 ### 2. Google Play developer account
 https://play.google.com/console – one-time registration fee, identity verification.
 New **personal** accounts must run a **closed test** with a minimum number of testers for a
-minimum number of days before they can publish to production. Check the current numbers in
-Play Console when you sign up (it was 12 testers / 14 days when introduced; Google has changed it since).
+minimum number of days before they can publish to production. Check the current minimums in
+Play Console when you sign up (I could not verify today's numbers).
 An **organisation** account (needs a D-U-N-S number) skips this.
 
 ### 3. Create the app in Play Console
@@ -62,8 +62,9 @@ An **organisation** account (needs a D-U-N-S number) skips this.
 | Data safety | **No data collected, no data shared** (sensors are used on-device only, nothing is stored off-device, no network) |
 | Government app / Financial / Health | No |
 
-### 5. Store listing
-Copy text and graphics from `store/` (see `store/listing.md`).
+### 5. Store listing + contact details
+Copy text and graphics from `store/` (see `store/listing.md`). Play requires a **public contact email**
+on the listing. Put the same address in `public/privacy.html` (replace `CONTACT_EMAIL_HERE`) and push.
 
 ### 6. Upload and test
 1. Testing → **Closed testing** → create track → upload the signed `.aab` → add testers (email list or Google Group) → roll out.

@@ -268,6 +268,8 @@ $('minus').addEventListener('click', () => setPending(Number(range.value) - 1));
 $('plus').addEventListener('click', () => setPending(Number(range.value) + 1));
 document.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', () => setPending(Number(b.dataset.n))));
 $('version').textContent = `Version ${__APP_VERSION__}`;
+// in the app, open the policy in the system browser instead of replacing the game inside the WebView
+if (isNative) $('privacy-link').href = 'https://casperdik.github.io/bingo-draw/privacy.html';
 
 window.addEventListener('keydown', (e) => {
   if (settingsOpen()) { if (e.key === 'Escape') closeSettings(); return; }
