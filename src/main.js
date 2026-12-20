@@ -61,7 +61,7 @@ function step(dt) {
       if (rv < 0) { const imp = -(1 + BOUNCE) * rv / 2; a.vx -= imp * nx; a.vy -= imp * ny; c.vx += imp * nx; c.vy += imp * ny; }
     }
   }
-  energy *= Math.pow(0.4, dt); // decay ~ 0.75s half-life-ish
+  energy *= Math.pow(0.15, dt); // decay ~ 0.75s half-life-ish
 }
 
 function render() {
@@ -84,10 +84,19 @@ function render() {
   ctx.beginPath(); ctx.ellipse(cx - R * 0.35 - gx * R * 0.12, cy - R * 0.55 - gy * R * 0.08, R * 0.25, R * 0.12, -0.6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
 }
 
+let nextBuzz = 0, quietUntil = 0;
+function rumble(now) {
+  if (now < quietUntil || !navigator.vibrate) return;
+  if (energy > 0.12 && now >= nextBuzz) {
+    const d = Math.round(40 + energy * 110);      // longer pulses = stronger feel
+    navigator.vibrate(d);
+    nextBuzz = now + d + 15;                       // almost no gap -> near-continuous
+  }
+}
 let last = performance.now();
 function loop(t) {
   const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
-  step(dt / 2); step(dt / 2); render();
+  step(dt / 2); step(dt / 2); render(); rumble(t);
   stage.style.transform = `perspective(700px) rotateX(${-gy * 6 + 6}deg) rotateY(${gx * 10}deg)`;
   requestAnimationFrame(loop);
 }
@@ -96,8 +105,7 @@ function loop(t) {
 function shake(strength = 1) {
   energy = Math.min(1, Math.max(energy, strength));
   balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 900; b.vy -= Math.random() * 700; });
-  buzz([20, 30, 20]);
-}
+  }
 let lastShake = 0, pax = 0, pay = 0, paz = 0;
 function onMotion(e) {
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
@@ -115,7 +123,6 @@ function onMotion(e) {
     // kick balls opposite to the phone's sudden movement
     const kx = (ax - pax) || 0;
     balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 500 * f; b.vy += (Math.random() - 0.5) * 500 * f; });
-    if (jerk > 3 && Date.now() - lastShake > 120) { lastShake = Date.now(); buzz(Math.round(12 + f * 40)); }
   }
 }
 async function enableMotion() {
@@ -138,8 +145,7 @@ async function draw() {
   if (!remaining.length) { shake(1); return; }
   busy = true;
   shake(1);                                   // shuffle first
-  buzz([40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40]); // rumble while shuffling
-  await sleep(900);
+  for (let i = 0; i < 14; i++) { energy = Math.max(energy, 0.9); await sleep(100); } // keep shuffling + rumbling
   const n = remaining.pop();
   drawn.push(n);
   const idx = balls.findIndex((b) => b.n === n);
@@ -147,7 +153,8 @@ async function draw() {
   ballEl.style.setProperty('--c', colorOf(n));
   ballEl.querySelector('b').textContent = n;
   ballEl.hidden = false; ballEl.className = 'ball show';
-  buzz([90, 40, 160]);
+  quietUntil = performance.now() + 1300;
+  buzz([250, 60, 120, 60, 120, 60, 350, 80, 500]);
   addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 100`;
   await sleep(1000);
   busy = false;
