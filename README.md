@@ -1,14 +1,17 @@
 # Bingo Draw
-90 balls driven by the phone motion sensors: tilt = gravity, shake = shuffle. Tap to draw. Vite + vanilla JS + Capacitor (Android).
+
+Bingo ball machine for your phone: tilt to roll the balls, shake to mix them (with vibration),
+tap to draw the next number. Number of balls is configurable (default 90).
+
+- **Web:** https://casperdik.github.io/bingo-draw/ (Add to Home screen in Chrome)
+- **Android:** Capacitor app `com.casperdik.bingodraw`, built by CI on every push to `main`
+- **Releasing to Google Play:** see [`docs/PLAY_RELEASE.md`](docs/PLAY_RELEASE.md); store texts and graphics in [`store/`](store/)
+
+## Develop
 
     npm install
-    npm run dev                 # try in a browser (Space = draw, S = shake)
-    npm run build && npx cap add android   # once
-    npm run android             # build, sync, open in Android Studio -> Run
+    npm run dev              # browser; Space = draw, S = shake
+    npm run build && npx cap sync android && npx cap open android   # Android Studio (optional)
 
-Needs Android Studio (or the Android SDK + JDK 21) to produce the APK.
-
-## Android app / Google Play
-CI (`.github/workflows/android.yml`) builds a debug APK on every push (Actions → run → Artifacts) and, once the
-signing secrets exist, a signed `.aab` for Google Play. App ID: `com.casperdik.bingodraw`.
-Privacy policy page: `/privacy.html` on the Pages site. Store icon: `assets/play-store-icon-512.png`.
+Stack: Vite + vanilla JS, canvas physics, DeviceMotion API, Capacitor 8 (Haptics, App).
+Icons/splash come from `assets/` via `npx capacitor-assets generate --android`.

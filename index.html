@@ -4,25 +4,62 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="theme-color" content="#1b1033" />
+<meta name="description" content="Shake your phone to mix the bingo balls, tap to draw the next number." />
 <title>Bingo Draw</title>
 <link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icon-192.png" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
 <main>
-  <header><h1>BINGO</h1><span id="ver">v6</span><span id="count">0 / 90</span></header>
+  <header>
+    <h1>BINGO</h1>
+    <span id="count">0 / 90</span>
+    <button id="open-settings" class="icon" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
   <div id="history"></div>
   <section id="stage">
     <canvas id="globe"></canvas>
     <div id="ball" class="ball" hidden><b></b></div>
   </section>
-  <p id="hint">Shake to shuffle · tap to draw</p>
+  <p id="hint">Tilt &amp; shake to mix · tap to draw</p>
   <div class="actions">
     <button id="draw">DRAW</button>
-    <button id="reset" class="ghost">Reset</button>
+    <button id="reset" class="ghost">New game</button>
   </div>
   <details><summary>Board</summary><div id="board"></div></details>
 </main>
+
+<div id="settings" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h2 id="settings-title">Settings</h2>
+      <button id="close-settings" class="icon" aria-label="Close">✕</button>
+    </div>
+
+    <label class="row-label" for="max-range">Number of balls</label>
+    <div class="stepper">
+      <button id="minus" class="icon round" aria-label="One fewer">−</button>
+      <output id="max-value">90</output>
+      <button id="plus" class="icon round" aria-label="One more">+</button>
+    </div>
+    <input id="max-range" type="range" min="10" max="150" step="1" value="90" />
+    <div class="presets">
+      <button class="preset" data-n="75">75</button>
+      <button class="preset" data-n="90">90</button>
+      <button class="preset" data-n="100">100</button>
+    </div>
+    <p id="max-note" class="note" hidden>Changing the number of balls starts a new game.</p>
+
+    <label class="switch-row"><span>Vibration</span><input id="vib-toggle" type="checkbox" checked /></label>
+
+    <button id="apply-settings">Save</button>
+    <p class="foot"><span id="version"></span> · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+  </div>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
