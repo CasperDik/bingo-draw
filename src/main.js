@@ -1,12 +1,12 @@
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 const COLORS = { B: '#3b82f6', I: '#ef4444', N: '#f5f5f5', G: '#22c55e', O: '#f59e0b' };
-const letterOf = (n) => 'BINGO'[Math.floor((n - 1) / 15)];
+const letterOf = (n) => 'BINGO'[Math.floor((n - 1) / 20)];
 const colorOf = (n) => COLORS[letterOf(n)];
 const $ = (id) => document.getElementById(id);
 
 // ---------- state ----------
-let remaining = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
+let remaining = shuffle(Array.from({ length: 100 }, (_, i) => i + 1));
 const drawn = [];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -22,23 +22,28 @@ function resize() {
   W = r.width; H = r.height;
   canvas.width = W * dpr; canvas.height = H * dpr;
   cx = W / 2; cy = H / 2; R = Math.min(W, H) / 2 - 6;
-  const br = R / 9.5;
+  const br = R / 13;
   balls.forEach((b) => (b.r = br));
 }
 function initBalls() {
-  const br = R / 9.5;
-  balls = Array.from({ length: 75 }, (_, i) => {
+  const br = R / 13;
+  balls = Array.from({ length: 100 }, (_, i) => {
     const a = Math.random() * Math.PI * 2, d = Math.random() * (R - br * 2);
     return { n: i + 1, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: 0, vy: 0, r: br };
   });
 }
 
 let energy = 0; // shake energy, decays
+let gx = 0, gy = 1;          // current gravity direction (screen space), smoothed
+let tx = 0, ty = 1;          // target from sensor
+let hasSensor = false;
+const stage = document.getElementById('stage');
 function step(dt) {
-  const grav = GRAV * (1 - Math.min(energy, 1) * 0.85); // shaking = near zero-g swirl
+  const k = 1 - Math.min(energy, 1) * 0.6;
+  gx += (tx - gx) * Math.min(1, dt * 10); gy += (ty - gy) * Math.min(1, dt * 10);
   for (const b of balls) {
-    b.vy += grav * dt;
-    if (energy > 0.05) { b.vx += (Math.random() - 0.5) * 3000 * energy * dt; b.vy += (Math.random() - 0.5) * 3000 * energy * dt - 1200 * energy * dt; }
+    b.vx += gx * GRAV * k * dt; b.vy += gy * GRAV * k * dt;
+    if (energy > 0.05) { b.vx += (Math.random() - 0.5) * 3000 * energy * dt; b.vy += (Math.random() - 0.5) * 3000 * energy * dt; }
     b.x += b.vx * dt; b.y += b.vy * dt;
     const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy), max = R - b.r;
     if (d > max) {
@@ -72,17 +77,18 @@ function render() {
     const bg = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
     bg.addColorStop(0, '#fff'); bg.addColorStop(0.35, c); bg.addColorStop(1, 'rgba(0,0,0,.55)');
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = bg; ctx.fill();
-    ctx.fillStyle = '#111'; ctx.font = `700 ${b.r * 0.85}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#111'; ctx.font = `700 ${b.r * (b.n > 99 ? 0.62 : 0.85)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(b.n, b.x, b.y + 1);
   }
   // glare
-  ctx.beginPath(); ctx.ellipse(cx - R * 0.35, cy - R * 0.55, R * 0.25, R * 0.12, -0.6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx - R * 0.35 - gx * R * 0.12, cy - R * 0.55 - gy * R * 0.08, R * 0.25, R * 0.12, -0.6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
 }
 
 let last = performance.now();
 function loop(t) {
   const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
   step(dt / 2); step(dt / 2); render();
+  stage.style.transform = `perspective(700px) rotateX(${-gy * 6 + 6}deg) rotateY(${gx * 10}deg)`;
   requestAnimationFrame(loop);
 }
 
@@ -92,11 +98,25 @@ function shake(strength = 1) {
   balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 900; b.vy -= Math.random() * 700; });
   buzz(ImpactStyle.Light);
 }
-let lastShake = 0;
+let lastShake = 0, pax = 0, pay = 0, paz = 0;
 function onMotion(e) {
-  const a = e.accelerationIncludingGravity; if (!a) return;
-  const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
-  if (Math.abs(mag - 9.8) > 12 && Date.now() - lastShake > 250) { lastShake = Date.now(); shake(1); }
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const ax = a.x, ay = a.y, az = a.z || 0;
+  hasSensor = true;
+  // tilt -> gravity direction on screen (Android: reading = -gravity in device frame)
+  const inPlane = Math.hypot(ax, ay) / 9.8;
+  tx = Math.max(-1, Math.min(1, -ax / 9.8)); ty = Math.max(-1, Math.min(1, ay / 9.8));
+  if (inPlane < 0.15) { tx = 0; ty = 0.15; } // lying flat: balls float
+  // jerk -> shake
+  const jerk = Math.hypot(ax - pax, ay - pay, az - paz); pax = ax; pay = ay; paz = az;
+  if (jerk > 6) {
+    const f = Math.min(1, jerk / 25);
+    energy = Math.min(1, Math.max(energy, f));
+    // kick balls opposite to the phone's sudden movement
+    const kx = (ax - pax) || 0;
+    balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 200 * f * jerk / 10; b.vy += (Math.random() - 0.5) * 200 * f * jerk / 10; });
+    if (jerk > 14 && Date.now() - lastShake > 300) { lastShake = Date.now(); buzz(ImpactStyle.Light); }
+  }
 }
 async function enableMotion() {
   try {
@@ -124,7 +144,7 @@ async function draw() {
   ballEl.querySelector('b').textContent = n;
   ballEl.hidden = false; ballEl.className = 'ball show';
   buzz(ImpactStyle.Heavy);
-  addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 75`;
+  addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 100`;
   await sleep(1000);
   busy = false;
 }
@@ -138,13 +158,13 @@ function addChip(n) {
 }
 function buildBoard() {
   $('board').innerHTML = '';
-  for (let n = 1; n <= 75; n++) { const s = document.createElement('span'); s.id = 'b' + n; s.textContent = n; s.style.setProperty('--c', colorOf(n)); $('board').append(s); }
+  for (let n = 1; n <= 100; n++) { const s = document.createElement('span'); s.id = 'b' + n; s.textContent = n; s.style.setProperty('--c', colorOf(n)); $('board').append(s); }
 }
 function updateBoard(n) { $(`b${n}`).classList.add('on'); }
 
 function reset() {
-  remaining = shuffle(Array.from({ length: 75 }, (_, i) => i + 1)); drawn.length = 0;
-  $('history').innerHTML = ''; $('count').textContent = '0 / 75'; buildBoard();
+  remaining = shuffle(Array.from({ length: 100 }, (_, i) => i + 1)); drawn.length = 0;
+  $('history').innerHTML = ''; $('count').textContent = '0 / 100'; buildBoard();
   ballEl.hidden = true; initBalls(); shake(0.6); busy = false;
 }
 
@@ -155,4 +175,5 @@ $('reset').addEventListener('click', reset);
 window.addEventListener('keydown', (e) => { if (e.code === 'Space') draw(); if (e.key === 's') shake(1); });
 window.addEventListener('resize', resize);
 document.addEventListener('pointerdown', enableMotion, { once: true });
+window.addEventListener('devicemotion', onMotion);
 buildBoard(); resize(); initBalls(); shake(0.5); requestAnimationFrame(loop);
