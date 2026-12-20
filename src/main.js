@@ -96,7 +96,7 @@ function loop(t) {
 function shake(strength = 1) {
   energy = Math.min(1, Math.max(energy, strength));
   balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 900; b.vy -= Math.random() * 700; });
-  buzz(ImpactStyle.Light);
+  buzz([20, 30, 20]);
 }
 let lastShake = 0, pax = 0, pay = 0, paz = 0;
 function onMotion(e) {
@@ -115,7 +115,7 @@ function onMotion(e) {
     // kick balls opposite to the phone's sudden movement
     const kx = (ax - pax) || 0;
     balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 500 * f; b.vy += (Math.random() - 0.5) * 500 * f; });
-    if (jerk > 6 && Date.now() - lastShake > 300) { lastShake = Date.now(); buzz(ImpactStyle.Light); }
+    if (jerk > 3 && Date.now() - lastShake > 120) { lastShake = Date.now(); buzz(Math.round(12 + f * 40)); }
   }
 }
 async function enableMotion() {
@@ -124,7 +124,11 @@ async function enableMotion() {
   } catch {}
   window.addEventListener('devicemotion', onMotion);
 }
-function buzz(style = ImpactStyle.Medium) { Haptics.impact({ style }).catch(() => navigator.vibrate?.(30)); }
+// Direct Vibration API (works in Chrome/Android once the page has been tapped), Capacitor haptics as fallback in the native app
+function buzz(pattern = 30) {
+  if (navigator.vibrate) { navigator.vibrate(pattern); return; }
+  Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+}
 
 // ---------- drawing ----------
 const ballEl = $('ball');
@@ -134,6 +138,7 @@ async function draw() {
   if (!remaining.length) { shake(1); return; }
   busy = true;
   shake(1);                                   // shuffle first
+  buzz([40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40]); // rumble while shuffling
   await sleep(900);
   const n = remaining.pop();
   drawn.push(n);
@@ -142,7 +147,7 @@ async function draw() {
   ballEl.style.setProperty('--c', colorOf(n));
   ballEl.querySelector('b').textContent = n;
   ballEl.hidden = false; ballEl.className = 'ball show';
-  buzz(ImpactStyle.Heavy);
+  buzz([90, 40, 160]);
   addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 100`;
   await sleep(1000);
   busy = false;
