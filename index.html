@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#1b1033" />
+<title>Bingo Draw</title>
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<main>
+  <header><h1>BINGO</h1><span id="count">0 / 75</span></header>
+  <div id="history"></div>
+  <section id="stage">
+    <canvas id="globe"></canvas>
+    <div id="ball" class="ball" hidden><small></small><b></b></div>
+  </section>
+  <p id="hint">Shake to shuffle · tap to draw</p>
+  <div class="actions">
+    <button id="draw">DRAW</button>
+    <button id="reset" class="ghost">Reset</button>
+  </div>
+  <details><summary>Board</summary><div id="board"></div></details>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
