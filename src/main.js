@@ -109,13 +109,13 @@ function onMotion(e) {
   if (inPlane < 0.15) { tx = 0; ty = 0.15; } // lying flat: balls float
   // jerk -> shake
   const jerk = Math.hypot(ax - pax, ay - pay, az - paz); pax = ax; pay = ay; paz = az;
-  if (jerk > 6) {
-    const f = Math.min(1, jerk / 25);
+  if (jerk > 2) {
+    const f = Math.min(1, jerk / 9);
     energy = Math.min(1, Math.max(energy, f));
     // kick balls opposite to the phone's sudden movement
     const kx = (ax - pax) || 0;
-    balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 200 * f * jerk / 10; b.vy += (Math.random() - 0.5) * 200 * f * jerk / 10; });
-    if (jerk > 14 && Date.now() - lastShake > 300) { lastShake = Date.now(); buzz(ImpactStyle.Light); }
+    balls.forEach((b) => { b.vx += (Math.random() - 0.5) * 500 * f; b.vy += (Math.random() - 0.5) * 500 * f; });
+    if (jerk > 6 && Date.now() - lastShake > 300) { lastShake = Date.now(); buzz(ImpactStyle.Light); }
   }
 }
 async function enableMotion() {
@@ -140,7 +140,6 @@ async function draw() {
   const idx = balls.findIndex((b) => b.n === n);
   if (idx >= 0) balls.splice(idx, 1);
   ballEl.style.setProperty('--c', colorOf(n));
-  ballEl.querySelector('small').textContent = letterOf(n);
   ballEl.querySelector('b').textContent = n;
   ballEl.hidden = false; ballEl.className = 'ball show';
   buzz(ImpactStyle.Heavy);
