@@ -1,12 +1,12 @@
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 const COLORS = { B: '#3b82f6', I: '#ef4444', N: '#f5f5f5', G: '#22c55e', O: '#f59e0b' };
-const letterOf = (n) => 'BINGO'[Math.floor((n - 1) / 20)];
+const letterOf = (n) => 'BINGO'[Math.floor((n - 1) / 18)];
 const colorOf = (n) => COLORS[letterOf(n)];
 const $ = (id) => document.getElementById(id);
 
 // ---------- state ----------
-let remaining = shuffle(Array.from({ length: 100 }, (_, i) => i + 1));
+let remaining = shuffle(Array.from({ length: 90 }, (_, i) => i + 1));
 const drawn = [];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -22,12 +22,12 @@ function resize() {
   W = r.width; H = r.height;
   canvas.width = W * dpr; canvas.height = H * dpr;
   cx = W / 2; cy = H / 2; R = Math.min(W, H) / 2 - 6;
-  const br = R / 13;
+  const br = R / 12.5;
   balls.forEach((b) => (b.r = br));
 }
 function initBalls() {
-  const br = R / 13;
-  balls = Array.from({ length: 100 }, (_, i) => {
+  const br = R / 12.5;
+  balls = Array.from({ length: 90 }, (_, i) => {
     const a = Math.random() * Math.PI * 2, d = Math.random() * (R - br * 2);
     return { n: i + 1, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: 0, vy: 0, r: br };
   });
@@ -155,7 +155,7 @@ async function draw() {
   ballEl.hidden = false; ballEl.className = 'ball show';
   quietUntil = performance.now() + 1300;
   buzz([250, 60, 120, 60, 120, 60, 350, 80, 500]);
-  addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 100`;
+  addChip(n); updateBoard(n); $('count').textContent = `${drawn.length} / 90`;
   await sleep(1000);
   busy = false;
 }
@@ -169,13 +169,13 @@ function addChip(n) {
 }
 function buildBoard() {
   $('board').innerHTML = '';
-  for (let n = 1; n <= 100; n++) { const s = document.createElement('span'); s.id = 'b' + n; s.textContent = n; s.style.setProperty('--c', colorOf(n)); $('board').append(s); }
+  for (let n = 1; n <= 90; n++) { const s = document.createElement('span'); s.id = 'b' + n; s.textContent = n; s.style.setProperty('--c', colorOf(n)); $('board').append(s); }
 }
 function updateBoard(n) { $(`b${n}`).classList.add('on'); }
 
 function reset() {
-  remaining = shuffle(Array.from({ length: 100 }, (_, i) => i + 1)); drawn.length = 0;
-  $('history').innerHTML = ''; $('count').textContent = '0 / 100'; buildBoard();
+  remaining = shuffle(Array.from({ length: 90 }, (_, i) => i + 1)); drawn.length = 0;
+  $('history').innerHTML = ''; $('count').textContent = '0 / 90'; buildBoard();
   ballEl.hidden = true; initBalls(); shake(0.6); busy = false;
 }
 

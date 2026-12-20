@@ -25,7 +25,7 @@ button:active{transform:translateY(5px);box-shadow:0 1px 0 #a35f00}
 button.ghost{flex:0 0 90px;background:#ffffff1f;color:#fff;box-shadow:none}
 details{width:100%;max-width:420px;margin-top:8px}
 summary{opacity:.7;padding:4px}
-#board{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;max-height:25vh;overflow:auto;padding-top:6px}
+#board{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;max-height:25vh;overflow:auto;padding-top:6px}
 #board span{font-size:.6rem;text-align:center;padding:3px 0;border-radius:4px;background:#ffffff14;opacity:.4}
 #board span.on{opacity:1;background:var(--c);color:#111;font-weight:700}
 #ver{position:fixed;bottom:2px;right:6px;font-size:.55rem;opacity:.3}
